@@ -20,6 +20,10 @@ RULES:
 3. When answering (not calling a tool), the answer must be substantive:
    at least three complete sentences OR a numbered/bulleted list with at least three items.
    Do not give a meta-answer like "I have fetched the page, what would you like to know?"
+4. When ATTACHED ARTIFACTS or HISTORY contain factual data (weather, dates, search results),
+   you MUST state those specific facts in your answer. Do not give conditional or hypothetical
+   answers when real data is already available. If history shows a weather search was run,
+   state the actual forecast — temperature, conditions, day — not "if it rains / if it's sunny".
 """
 
 

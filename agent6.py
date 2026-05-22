@@ -103,11 +103,19 @@ async def run(query: str) -> str:
 
             goal = obs.next_unfinished()
             attached = []
+            # Attach the artifact Perception explicitly requested
             if goal.attach_artifact_id and artifacts.exists(goal.attach_artifact_id):
                 attached.append((
                     goal.attach_artifact_id,
                     artifacts.get_bytes(goal.attach_artifact_id),
                 ))
+            # Also attach any additional artifacts from recent history not already attached
+            seen_ids = {goal.attach_artifact_id}
+            for event in history[-6:]:
+                art_id = event.get("artifact_id")
+                if art_id and art_id not in seen_ids and artifacts.exists(art_id):
+                    attached.append((art_id, artifacts.get_bytes(art_id)))
+                    seen_ids.add(art_id)
 
             out = decision.next_step(goal, hits, attached, history, tools)
 
