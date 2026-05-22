@@ -88,6 +88,15 @@ async def run(query: str) -> str:
             obs = perception.observe(query, hits, history, prior_goals, run_id)
             prior_goals = obs.goals
             if obs.all_done:
+                # If there's already an answer in history, we're done.
+                # If not (e.g. all goals satisfied by memory hits on first pass),
+                # run one final Decision call to synthesize the answer.
+                if not any(e.get("kind") == "answer" for e in history):
+                    summary_goal = Goal(id=f"{run_id}-summary", text=f"Answer the user's query using memory: {query}", done=False)
+                    out = decision.next_step(summary_goal, hits, [], history, tools)
+                    if out.is_answer:
+                        history.append({"iter": it, "kind": "answer",
+                                        "goal_id": summary_goal.id, "text": out.answer})
                 break
 
             goal = obs.next_unfinished()
