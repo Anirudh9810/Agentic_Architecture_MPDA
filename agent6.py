@@ -84,6 +84,8 @@ async def run(query: str) -> str:
         tools = mcp_tools_for_decision(mcp_tools)
 
         for it in range(1, MAX_ITERATIONS + 1):
+            if it > 1:
+                await asyncio.sleep(4)  # stay within Gemini 15 RPM (2 calls/iter)
             hits = memory.read(query, history)
             obs = perception.observe(query, hits, history, prior_goals, run_id)
             prior_goals = obs.goals

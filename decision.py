@@ -80,7 +80,7 @@ def next_step(
     resp = _llm.chat(
         system=_SYSTEM,
         prompt=prompt,
-        auto_route="decision",
+        provider="g",
         tools=mcp_tools,
         tool_choice="auto",
         max_tokens=2048,
