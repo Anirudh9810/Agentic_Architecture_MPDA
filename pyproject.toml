@@ -1,0 +1,27 @@
+[project]
+name = "assignment-6"
+version = "0.1.0"
+description = "Cognitive agent — Session 6"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    # Pydantic v2 — typed contracts on every boundary
+    "pydantic>=2.0",
+    # MCP SDK — stdio client + server transport
+    "mcp>=1.0",
+    # HTTP client — used by llm_gatewayV3 client and mcp_server (currency_convert)
+    "httpx>=0.27",
+    # Web search tools used in mcp_server.py
+    "tavily-python>=0.3",
+    "duckduckgo-search>=6.0",
+    # Headless browser fetcher used in mcp_server.py
+    "crawl4ai>=0.4",
+    # .env loading for API keys
+    "python-dotenv>=1.0",
+    # LLM gateway V3 server dependencies (FastMCP, FastAPI, uvicorn)
+    "fastmcp>=2.0",
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    # JSON schema validation (used by gateway)
+    "jsonschema>=4.21",
+]
