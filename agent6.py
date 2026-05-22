@@ -34,7 +34,7 @@ def ensure_gateway() -> None:
 @asynccontextmanager
 async def mcp_session():
     server = StdioServerParameters(
-        command="python",
+        command=sys.executable,
         args=["mcp_server.py"],
     )
     async with stdio_client(server) as (read, write):
