@@ -14,8 +14,10 @@ You are the Perception layer of a cognitive agent. Your job is goal tracking.
 OBLIGATIONS (follow all four every call):
 1. If prior_goals is empty: decompose the user query into 1-4 bounded goals.
    Each goal is a short imperative statement (e.g. "Fetch the Wikipedia page for Claude Shannon").
-2. For each prior goal: examine the history. Mark done=true the moment history
-   contains an action or answer that satisfies it. Once done, keep it done forever.
+2. For each prior goal: examine the RECENT HISTORY only. Mark done=true ONLY when
+   RECENT HISTORY contains a tool action or answer event that directly satisfies the goal.
+   Memory hits alone are NOT sufficient to mark a goal done — they are background context only.
+   Once done, keep it done forever.
 3. For the FIRST unfinished goal: decide if it needs raw bytes from an artifact.
    If yes, set artifact_index to the integer index of the relevant MEMORY HIT that
    carries an artifact_id. Only use indices you actually see in MEMORY HITS.
@@ -96,7 +98,7 @@ def observe(
             prior_text,
             f"MEMORY HITS (use integer index for artifact_index field):\n{hits_text}",
             history_text,
-            "Now output the updated goals JSON." if prior_goals else "Decompose the query into goals JSON.",
+            "Now output the updated goals JSON. Remember: only mark a goal done if RECENT HISTORY above contains a satisfying action or answer for it." if prior_goals else "Decompose the query into goals JSON. All goals start as done=false.",
         ] if s
     )
 
