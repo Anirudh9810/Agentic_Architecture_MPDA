@@ -11,6 +11,7 @@ from mcp.client.stdio import stdio_client
 
 import action
 import decision
+import log
 import memory
 import perception
 from artifact import artifacts
@@ -75,6 +76,8 @@ async def run(query: str) -> str:
     history: list[dict] = []
     prior_goals: list[Goal] = []
 
+    log.header(query)
+
     # Durable memory: classify the user's query so facts/preferences
     # in it survive into future runs.
     memory.remember(query, source="user_query", run_id=run_id)
@@ -86,15 +89,28 @@ async def run(query: str) -> str:
         for it in range(1, MAX_ITERATIONS + 1):
             if it > 1:
                 await asyncio.sleep(4)  # stay within Gemini 15 RPM (2 calls/iter)
+
+            log.iteration(it)
             hits = memory.read(query, history)
             obs = perception.observe(query, hits, history, prior_goals, run_id)
+
+            # Log newly completed goals (done this iteration vs prior)
+            prior_done_ids = {g.id for g in prior_goals if g.done}
+            for g in obs.goals:
+                if g.done and g.id not in prior_done_ids:
+                    log.goal_done(g.text)
+
             prior_goals = obs.goals
+            log.perception_goals(obs.goals)
+
             if obs.all_done:
+                log.perception_all_done()
                 # If there's already an answer in history, we're done.
                 # If not (e.g. all goals satisfied by memory hits on first pass),
                 # run one final Decision call to synthesize the answer.
                 if not any(e.get("kind") == "answer" for e in history):
                     summary_goal = Goal(id=f"{run_id}-summary", text=f"Answer the user's query using memory: {query}", done=False)
+                    log.decision_working(summary_goal.text)
                     out = decision.next_step(summary_goal, hits, [], history, tools)
                     if out.is_answer:
                         history.append({"iter": it, "kind": "answer",
@@ -102,6 +118,8 @@ async def run(query: str) -> str:
                 break
 
             goal = obs.next_unfinished()
+            log.decision_working(goal.text)
+
             attached = []
             # Attach the artifact Perception explicitly requested
             if goal.attach_artifact_id and artifacts.exists(goal.attach_artifact_id):
@@ -125,7 +143,9 @@ async def run(query: str) -> str:
                 continue
 
             assert out.tool_call is not None  # guaranteed by DecisionOutput validator
+            log.decision_tool(out.tool_call.name, out.tool_call.arguments)
             result_text, art_id = await action.execute(session, out.tool_call)
+            log.action_result(out.tool_call.name, result_text, art_id)
             memory.record_outcome(
                 tool_call=out.tool_call,
                 result_text=result_text,
@@ -139,6 +159,7 @@ async def run(query: str) -> str:
                             "result_descriptor": result_text[:300],
                             "artifact_id": art_id})
 
+    log.answer_ready()
     return final_answer_from(history)
 
 

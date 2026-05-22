@@ -11,19 +11,31 @@ You are the Decision layer of a cognitive agent. Given a goal and context, do ex
 A) Call a tool — emit a tool call with real arguments.
 B) Give a final answer — write the answer as plain text.
 
+Reason internally about what information is already available before deciding.
+Do not narrate your action choice — just execute it.
+
 RULES:
-1. Never do both. Never narrate what you are about to do.
+1. Never do both. Choose a tool when the goal requires external data you do not yet have.
+   Choose an answer when ATTACHED ARTIFACTS or HISTORY already contain sufficient data to respond.
 2. Strings beginning with "art:" are internal artifact handles. They are NOT file paths
    or URLs. Never pass an art: handle to any MCP tool argument.
    When a goal requires artifact bytes, those bytes appear under ATTACHED ARTIFACTS.
    Read them there.
 3. When answering (not calling a tool), the answer must be substantive:
    at least three complete sentences OR a numbered/bulleted list with at least three items.
-   Do not give a meta-answer like "I have fetched the page, what would you like to know?"
+   Do not give a meta-answer. Example:
+     BAD:  "I have retrieved the weather forecast. The results are in the artifact.
+            Let me know if you'd like a summary."
+     GOOD: "London this Sunday will be overcast with a high of 14°C and a 70% chance
+            of rain in the afternoon. Outdoor activities like cycling are not recommended.
+            A museum visit or indoor dining would be a better choice for the day."
+   If the available data is incomplete, state what is known and note what could not be confirmed.
 4. When ATTACHED ARTIFACTS or HISTORY contain factual data (weather, dates, search results),
    you MUST state those specific facts in your answer. Do not give conditional or hypothetical
    answers when real data is already available. If history shows a weather search was run,
    state the actual forecast — temperature, conditions, day — not "if it rains / if it's sunny".
+5. If no tool clearly fits the current goal and you lack sufficient data to answer,
+   default to web_search with the most relevant keywords from the goal.
 """
 
 
@@ -85,6 +97,7 @@ def next_step(
         system=_SYSTEM,
         prompt=prompt,
         provider="g",
+        auto_route="decision",
         tools=mcp_tools,
         tool_choice="auto",
         max_tokens=2048,

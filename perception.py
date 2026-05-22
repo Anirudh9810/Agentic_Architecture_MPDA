@@ -11,18 +11,25 @@ _llm = LLM()
 _SYSTEM = """\
 You are the Perception layer of a cognitive agent. Your job is goal tracking.
 
-OBLIGATIONS (follow all four every call):
+Think through the goals in order before outputting JSON.
+
+OBLIGATIONS (follow all five every call):
 1. If prior_goals is empty: decompose the user query into 1-4 bounded goals.
    Each goal is a short imperative statement (e.g. "Fetch the Wikipedia page for Claude Shannon").
 2. For each prior goal: examine the RECENT HISTORY only. Mark done=true ONLY when
    RECENT HISTORY contains a tool action or answer event that directly satisfies the goal.
-   Memory hits alone are NOT sufficient to mark a goal done — they are background context only.
-   Once done, keep it done forever.
+   Before marking a goal done, confirm the RECENT HISTORY entry directly and explicitly
+   satisfies the goal text. If ambiguous, keep it todo.
+   MEMORY HITS are records from PREVIOUS runs — they are background context only and are
+   NEVER evidence that a goal is satisfied in the current run. Ignore them when checking
+   goal completion. Once done, keep it done forever.
 3. For the FIRST unfinished goal: decide if it needs raw bytes from an artifact.
    If yes, set artifact_index to the integer index of the relevant MEMORY HIT that
    carries an artifact_id. Only use indices you actually see in MEMORY HITS.
    If no artifact is needed, omit artifact_index entirely.
 4. Preserve goal order exactly. Do not reorder, insert, or drop goals.
+5. If RECENT HISTORY is empty or contains no relevant action for a goal, always keep
+   that goal todo. Never mark a goal done without evidence in RECENT HISTORY.
 
 OUTPUT: A JSON object with key "goals": list of goal objects.
 Each goal object: {"text": str, "done": bool, "artifact_index": int (optional)}.
